@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-from scipy import stats
 from itertools import combinations
 from typing import Callable
 from tqdm import tqdm
@@ -17,7 +16,7 @@ https://hal.science/tel-01959797v1
 def classic(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
             max_iter:int=20, number_of_unknown:int|None=None, gnss_id_column:str="gnss_id",
             steering_vector_column:tuple=("e_x", "e_y", "e_z"), weight_column:str="weight",
-            time_column:str="unix_time",  residuals_column:str="residuals_m", verbose:bool=False,
+            time_column:str="time",  residuals_column:str="residuals_m", verbose:bool=False,
             *args, **kwargs) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Classic method on a dataframe with multiple timestamps.
@@ -63,7 +62,7 @@ def classic(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=No
 
 def subset_test(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
                 number_of_unknown:int|None=None, gnss_id_column:str="gnss_id", weight_column:str="weight",
-                time_column:str="unix_time",  residuals_column:str="residuals_m", verbose:bool=False,
+                time_column:str="time",  residuals_column:str="residuals_m", verbose:bool=False,
                 max_depth:int|None=None, *args, **kwargs) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Subset Test on a dataframe with multiple timestamps.
@@ -113,7 +112,7 @@ def subset_test(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|Non
 
 def window_subset_test(window_gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
                        number_of_unknown:int|None=None, gnss_id_column:str="gnss_id", weight_column:str="weight",
-                       time_column:str="unix_time",  residuals_column:str="residuals_m", max_depth:int|None=None, *args, **kwargs) \
+                       time_column:str="time",  residuals_column:str="residuals_m", max_depth:int|None=None, *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Subset Test on a single timestamp.
@@ -212,7 +211,7 @@ def window_subset_test(window_gnss_pd:pd.DataFrame, positioning_func:Callable, s
 def iterative_local_test(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
             max_iter:int=20, number_of_unknown:int|None=None, gnss_id_column:str="gnss_id",
             steering_vector_column:tuple=("e_x", "e_y", "e_z"), weight_column:str="weight",
-            time_column:str="unix_time",  residuals_column:str="residuals_m", verbose:bool=False,
+            time_column:str="time",  residuals_column:str="residuals_m", verbose:bool=False,
             *args, **kwargs) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Iterative Local Test on a dataframe with multiple timestamps.
@@ -260,7 +259,7 @@ def iterative_local_test(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:
 def window_iterative_local_test(window_gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None,
                                 alpha:float=0.05, max_iter:int=20, number_of_unknown:int|None=None,
                                 gnss_id_column:str="gnss_id", steering_vector_column:tuple=("e_x", "e_y", "e_z"),
-                                weight_column:str="weight", time_column:str="unix_time",
+                                weight_column:str="weight", time_column:str="time",
                                 residuals_column:str="residuals_m", redundancy_check:bool=True, *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
     """
@@ -306,6 +305,10 @@ def window_iterative_local_test(window_gnss_pd:pd.DataFrame, positioning_func:Ca
             local_number_of_unknown = 3 + len(window_gnss_pd[gnss_id_column].unique())
         else:
             local_number_of_unknown = number_of_unknown
+
+        if window_gnss_pd.shape[0] < local_number_of_unknown:
+            break
+
         window_gnss_pd = test.global_test(window_gnss_pd, sigma=sigma, alpha=alpha,
                                           number_of_unknown=local_number_of_unknown, weight_column=weight_column,
                                           time_column=time_column,  residuals_column=residuals_column)
@@ -338,7 +341,7 @@ def window_iterative_local_test(window_gnss_pd:pd.DataFrame, positioning_func:Ca
 def forward_backward(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
                      max_iter:int=20, number_of_unknown:int|None=None, gnss_id_column:str="gnss_id",
                      steering_vector_column:tuple=("e_x", "e_y", "e_z"), weight_column:str="weight",
-                     time_column:str="unix_time",  residuals_column:str="residuals_m", verbose:bool=False,
+                     time_column:str="time",  residuals_column:str="residuals_m", verbose:bool=False,
                      *args, **kwargs) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Forward-Backward on a dataframe with multiple timestamps.
@@ -388,7 +391,7 @@ def forward_backward(gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:floa
 def window_forward_backward(window_gnss_pd:pd.DataFrame, positioning_func:Callable, sigma:float|None=None,
                             alpha:float=0.05, max_iter:int=20, number_of_unknown:int|None=None,
                             gnss_id_column:str="gnss_id", steering_vector_column:tuple=("e_x", "e_y", "e_z"),
-                            weight_column:str="weight", time_column:str="unix_time",
+                            weight_column:str="weight", time_column:str="time",
                             residuals_column:str="residuals_m", *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
     """
@@ -424,6 +427,8 @@ def window_forward_backward(window_gnss_pd:pd.DataFrame, positioning_func:Callab
                                     time_column=time_column, residuals_column=residuals_column, *args, **kwargs))
 
     # Check if Iterative Local Test passed
+    if "valid_estimate" not in window_gnss_pd.columns:
+        return pd_gnss_estimate, window_gnss_pd
     if not window_gnss_pd["valid_estimate"].any():
         return pd_gnss_estimate, window_gnss_pd
 
@@ -484,7 +489,7 @@ def window_forward_backward(window_gnss_pd:pd.DataFrame, positioning_func:Callab
 
 
 def danish(gnss_pd, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05, number_of_unknown:int|None=None,
-           max_iter:int=20, delta:float=1e-7, time_column:str="unix_time", residuals_column:str="residuals_m",
+           max_iter:int=20, delta:float=1e-7, time_column:str="time", residuals_column:str="residuals_m",
            weight_column:str="weight", gnss_id_column:str="gnss_id", steering_vector_column:tuple=("e_x", "e_y", "e_z"),
            estimate_column:tuple=("x_rx_m", "y_rx_m", "z_rx_m"), verbose=False, *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -537,7 +542,7 @@ def danish(gnss_pd, positioning_func:Callable, sigma:float|None=None, alpha:floa
 
 
 def window_danish(window_gnss_pd, positioning_func:Callable, sigma:float|None=None, alpha:float=0.05,
-                  number_of_unknown:int|None=None, max_iter:int=20, delta:float=1e-7, time_column:str="unix_time",
+                  number_of_unknown:int|None=None, max_iter:int=20, delta:float=1e-7, time_column:str="time",
                   residuals_column:str="residuals_m", weight_column:str="weight", gnss_id_column:str="gnss_id",
                   steering_vector_column:tuple=("e_x", "e_y", "e_z"),
                   estimate_column:tuple=("x_rx_m", "y_rx_m", "z_rx_m"),  *args, **kwargs) \
@@ -642,9 +647,9 @@ def irls(gnss_pd: pd.DataFrame, positioning_func:Callable, a:float=1.345, alpha:
          delta:float=1e-7,  steering_vector_column:tuple=("e_x", "e_y", "e_z"),
          clock_bias_vector_column:tuple|None=("e_bbei", "e_bgal", "e_bglo", "e_bgps"),
          estimate_column:tuple=("x_rx_m", "y_rx_m", "z_rx_m"), weight_column:str="weight",
-         residuals_column:str="residuals_m", time_column:str="unix_time",
+         residuals_column:str="residuals_m", time_column:str="time",
          covariance_column:tuple=("cov_xx_rx_m", "cov_yy_rx_m", "cov_zz_rx_m", "cov_bb1_rx_m", "cov_bb2_rx_m",
-                                  "cov_bb3_rx_m", "cov_bb4_rx_m"), verbose:bool=False, *args, **kwargs) \
+                                  "cov_bb3_rx_m", "cov_bb4_rx_m"), max_sigma:float=20, verbose:bool=False, *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Iterative Reweighted Least Square (IRLS) on a dataframe with multiple timestamps.
@@ -683,7 +688,7 @@ def irls(gnss_pd: pd.DataFrame, positioning_func:Callable, a:float=1.345, alpha:
                         steering_vector_column=steering_vector_column,
                         clock_bias_vector_column=clock_bias_vector_column,  estimate_column=estimate_column,
                         weight_column=weight_column, residuals_column=residuals_column, time_column=time_column,
-                        covariance_column=covariance_column, *args, **kwargs))
+                        covariance_column=covariance_column, max_sigma=max_sigma, *args, **kwargs))
 
         out_raw_list.append(raw_pd)
         out_estimate_list.append(estimate_pd)
@@ -698,9 +703,9 @@ def window_irls(window_gnss_pd: pd.DataFrame, positioning_func:Callable, a:float
                 max_iter:int= 20, delta:float=1e-7, steering_vector_column:tuple=("e_x", "e_y", "e_z"),
                 clock_bias_vector_column:tuple|None=("e_bbei", "e_bgal", "e_bglo", "e_bgps"),
                 estimate_column:tuple=("x_rx_m", "y_rx_m", "z_rx_m"), weight_column:str="weight",
-                residuals_column:str="residuals_m", time_column:str="unix_time",
+                residuals_column:str="residuals_m", time_column:str="time",
                 covariance_column:tuple=("cov_xx_rx_m", "cov_yy_rx_m", "cov_zz_rx_m", "cov_bb1_rx_m", "cov_bb2_rx_m",
-                                         "cov_bb3_rx_m", "cov_bb4_rx_m"), *args, **kwargs) \
+                                         "cov_bb3_rx_m", "cov_bb4_rx_m"), max_sigma:float=20, *args, **kwargs) \
         -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Performs Iterative Reweighted Least Square (IRLS) on a single timestamp.
@@ -782,21 +787,39 @@ def window_irls(window_gnss_pd: pd.DataFrame, positioning_func:Callable, a:float
     # Build weights
     W = np.diag(window_gnss_pd[weight_column])
 
+    #sandwich_bread = np.linalg.inv(G.transpose() @ W @ G)
+    #sandwich_vegan_ham = (G.transpose() @ W ** 2 @ G)  # I'm a vegetarian
+    #cov = sigma ** 2 * sandwich_bread @ sandwich_vegan_ham @ sandwich_bread
+
     sandwich_bread = np.linalg.inv(G.transpose() @ W @ G)
-    sandwich_vegan_ham = (G.transpose() @ W ** 2 @ G)  # I'm a vegetarian
-    cov = sigma ** 2 * sandwich_bread @ sandwich_vegan_ham @ sandwich_bread
+    var_y = np.eye(W.shape[0]) * sigma**2
+    cov = sandwich_bread @ G.transpose() @ W @ var_y @ W @ G @ sandwich_bread
 
     number_of_unknowns = G.shape[1]
     for i in range(number_of_unknowns):
         window_gnss_pd[covariance_column[i]] = float(cov[i][i])
 
-    window_gnss_pd[weight_column] = window_gnss_pd[weight_column] / sigma**2
+    window_gnss_pd["sigma_m"] = sigma
+
+    # Check validity
+    valid_sat_count = (window_gnss_pd["weight"] == 1).sum()
+    valid_sat = valid_sat_count > number_of_unknowns
+    valid_sigma = sigma < max_sigma
+
+    valid_conditions = valid_sat & valid_sigma
+
+    estimate_pd["valid_estimate"] = valid_conditions
+    window_gnss_pd["valid_estimate"] = valid_conditions
+
+    #window_gnss_pd[weight_column] = window_gnss_pd[weight_column] / sigma**2
+
+    #window_gnss_pd[weight_column] = sigma**2
 
     # 6. Perform global test
-    window_gnss_pd = test.global_test(window_gnss_pd, alpha=alpha, number_of_unknown=number_of_unknowns,
-                                      weight_column=weight_column, time_column=time_column,
-                                      residuals_column=residuals_column)
-    estimate_pd["valid_estimate"] = window_gnss_pd["valid_estimate"].iloc[0]
+    #window_gnss_pd = test.global_test(window_gnss_pd, alpha=alpha, number_of_unknown=number_of_unknowns,
+    #                                  weight_column=weight_column, time_column=time_column,
+    #                                  residuals_column=residuals_column)
+    #estimate_pd["valid_estimate"] = window_gnss_pd["valid_estimate"].iloc[0]
 
     return estimate_pd, window_gnss_pd
 
